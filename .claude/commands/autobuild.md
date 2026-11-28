@@ -1,3 +1,8 @@
+---
+description: Autonomous build loop: plan, build, test, decide next, repeat until done or stuck
+argument-hint: [goal or feature list]
+---
+
 # Autobuild — Autonomous Build Loop
 
 Autonomous end-to-end build workflow: plan → build → test → decide next → loop. Stops only at checkpoints, when stuck, or when done.

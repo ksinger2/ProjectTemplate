@@ -1,3 +1,8 @@
+---
+description: Lead designer and QA review every screen, log visual/UX issues, then engineering fixes them
+argument-hint: [screen or flow]
+---
+
 # Design Review — Visual QA & Engineering Fix Workflow
 
 The lead designer and QA tester systematically review every screen in the application, document all visual and UX issues, then engineering implements all fixes.

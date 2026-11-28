@@ -1,5 +1,6 @@
 ---
 description: Generate changelog from conventional commits — categorize, format, and update CHANGELOG.md
+argument-hint: [version or range]
 ---
 
 # /changelog — Automated Changelog Generation

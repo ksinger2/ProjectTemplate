@@ -1,206 +1,99 @@
-# CI Pipeline — Build, Test, Lint
-# Update the commands below to match your project's stack.
-# See CLAUDE.md for project-specific build/test/lint commands.
-
+# CI for projects made from this template.
+# It FAILS until configured: set the repository variable CI_CONFIGURED=true once the stack's
+# build/test steps below are filled in (Settings → Secrets and variables → Actions → Variables).
+# Action majors were current as of late 2025; bump them when you configure the project.
 name: CI
 
 on:
   push:
-    branches: [main, staging]
-  pull_request:
     branches: [main]
+  pull_request:
 
-# Cancel in-progress runs for the same branch/PR
+permissions:
+  contents: read
+
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ci-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  build-and-test:
+  configured:
+    name: Template configured?
     runs-on: ubuntu-latest
-
-    # Uncomment and configure for your stack:
-    # strategy:
-    #   matrix:
-    #     node-version: [18, 20]
-
+    timeout-minutes: 5
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      # --- Node.js Setup (uncomment for JS/TS projects) ---
-      # - name: Setup Node.js
-      #   uses: actions/setup-node@v4
-      #   with:
-      #     node-version: 20
-      #     cache: 'npm'
-      #
-      # - name: Install dependencies
-      #   run: npm ci
-      #
-      # - name: Lint
-      #   run: npm run lint
-      #
-      # - name: Type check
-      #   run: npm run type-check
-      #
-      # - name: Build
-      #   run: npm run build
-      #
-      # - name: Test
-      #   run: npm test
-
-      # --- Python Setup (uncomment for Python projects) ---
-      # - name: Setup Python
-      #   uses: actions/setup-python@v5
-      #   with:
-      #     python-version: '3.12'
-      #     cache: 'pip'
-      #
-      # - name: Install dependencies
-      #   run: pip install -r requirements.txt
-      #
-      # - name: Lint
-      #   run: ruff check .
-      #
-      # - name: Type check
-      #   run: mypy .
-      #
-      # - name: Test
-      #   run: pytest
-
-      # --- Go Setup (uncomment for Go projects) ---
-      # - name: Setup Go
-      #   uses: actions/setup-go@v5
-      #   with:
-      #     go-version: '1.22'
-      #
-      # - name: Lint
-      #   uses: golangci/golangci-lint-action@v4
-      #
-      # - name: Build
-      #   run: go build ./...
-      #
-      # - name: Test
-      #   run: go test ./...
-
-      - name: Validate CI configuration
+      - name: Fail until CI is configured
+        env:
+          CI_CONFIGURED: ${{ vars.CI_CONFIGURED }}
         run: |
-          # This step ensures the CI template has been configured.
-          # Remove this step and uncomment the stack-specific steps above.
-          echo "⚠️  CI template not configured yet."
-          echo "Edit .github/workflows/ci.yml and uncomment steps for your stack."
-          echo "See CLAUDE.md for project-specific build/test commands."
-          # Uncomment the next line to fail CI until configured:
-          # exit 1
+          if [ "$CI_CONFIGURED" != "true" ]; then
+            echo "::error::CI is not configured. Fill in the stack jobs in .github/workflows/ci.yml, then set the repo variable CI_CONFIGURED=true."
+            exit 1
+          fi
 
-  # Uncomment for dependency security scanning
-  # security:
-  #   runs-on: ubuntu-latest
-  #   steps:
-  #     - uses: actions/checkout@v4
-  #     - name: Audit dependencies
-  #       run: npm audit --audit-level=high
+  node:
+    name: Node (lint, typecheck, test, build)
+    needs: configured
+    if: hashFiles('package.json') != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      matrix:
+        node: [22, 24]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+      - run: npm run lint --if-present
+      - run: npm run typecheck --if-present
+      - run: npm test -- --maxWorkers=4
+      - run: npm run build --if-present
 
-  # Health check after deployment to main
-  # Uncomment and configure HEALTH_URL for your project
-  # health-check:
-  #   runs-on: ubuntu-latest
-  #   needs: build-and-test
-  #   if: github.ref == 'refs/heads/main' && github.event_name == 'push'
-  #   steps:
-  #     - name: Wait for deployment
-  #       run: sleep 30
-  #
-  #     - name: Health check
-  #       env:
-  #         HEALTH_URL: ${{ vars.HEALTH_URL || 'http://localhost:3000/health' }}
-  #       run: |
-  #         echo "Checking health at $HEALTH_URL"
-  #         for i in 1 2 3; do
-  #           status=$(curl -sf -o /dev/null -w '%{http_code}' "$HEALTH_URL" || echo "000")
-  #           if [ "$status" = "200" ]; then
-  #             echo "Health check passed (attempt $i)"
-  #             exit 0
-  #           fi
-  #           echo "Health check failed with status $status (attempt $i/3)"
-  #           sleep 10
-  #         done
-  #         echo "Health check failed after 3 attempts"
-  #         exit 1
+  python:
+    name: Python (lint, test)
+    needs: configured
+    if: hashFiles('pyproject.toml', 'requirements.txt') != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - run: python -m pip install --upgrade pip && pip install -e '.[dev]' 2>/dev/null || pip install -r requirements.txt
+      - run: pip install ruff pytest pytest-xdist
+      - run: ruff check .
+      - run: pytest -n 4
 
-  # Auto-rollback when health check fails
-  # Uncomment to enable automatic rollback on failed health checks
-  # auto-rollback:
-  #   runs-on: ubuntu-latest
-  #   needs: health-check
-  #   if: failure()
-  #   steps:
-  #     - name: Checkout
-  #       uses: actions/checkout@v4
-  #       with:
-  #         fetch-depth: 0
-  #
-  #     - name: Get previous tag
-  #       id: prev_tag
-  #       run: |
-  #         PREV_TAG=$(git tag --sort=-v:refname | head -2 | tail -1)
-  #         echo "tag=$PREV_TAG" >> "$GITHUB_OUTPUT"
-  #         echo "Previous stable tag: $PREV_TAG"
-  #
-  #     - name: Revert to previous tag
-  #       run: |
-  #         git checkout ${{ steps.prev_tag.outputs.tag }}
-  #         # Add your deploy command here, e.g.:
-  #         # npm run deploy
-  #         echo "Rolled back to ${{ steps.prev_tag.outputs.tag }}"
-  #
-  #     - name: Notify rollback
-  #       if: vars.SLACK_WEBHOOK_URL != ''
-  #       run: |
-  #         curl -X POST -H 'Content-Type: application/json' \
-  #           -d "{\"text\":\"🚨 AUTO-ROLLBACK: Deployment to main failed health checks. Rolled back to ${{ steps.prev_tag.outputs.tag }}. Investigate immediately.\"}" \
-  #           "${{ vars.SLACK_WEBHOOK_URL }}"
-  #
-  #     - name: Create incident issue
-  #       env:
-  #         GH_TOKEN: ${{ github.token }}
-  #       run: |
-  #         gh issue create \
-  #           --title "INCIDENT: Auto-rollback triggered on $(date -u +%Y-%m-%d)" \
-  #           --label "incident,auto-detected" \
-  #           --body "## Auto-Rollback Triggered
-  #
-  #           **Commit**: ${{ github.sha }}
-  #           **Rolled back to**: ${{ steps.prev_tag.outputs.tag }}
-  #           **Time**: $(date -u +%Y-%m-%dT%H:%M:%SZ)
-  #
-  #           Health checks failed after deployment. Automatic rollback was performed.
-  #
-  #           ### Next Steps
-  #           - [ ] Investigate root cause
-  #           - [ ] Fix the issue on a branch
-  #           - [ ] Re-deploy after verification"
+  go:
+    name: Go (vet, test)
+    needs: configured
+    if: hashFiles('go.mod') != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with:
+          go-version: stable
+      - run: go vet ./...
+      - run: go test -race ./...
 
-  # Deployment notification
-  # Uncomment to send success/failure notifications
-  # notify:
-  #   runs-on: ubuntu-latest
-  #   needs: [build-and-test]
-  #   if: always() && github.ref == 'refs/heads/main'
-  #   steps:
-  #     - name: Notify success
-  #       if: needs.build-and-test.result == 'success' && vars.SLACK_WEBHOOK_URL != ''
-  #       run: |
-  #         MSG=$(echo "${{ github.event.head_commit.message }}" | head -c 100 | tr '\n' ' ')
-  #         curl -X POST -H 'Content-Type: application/json' \
-  #           -d "{\"text\":\"✅ CI passed on main: ${MSG} (${{ github.sha }})\"}" \
-  #           "${{ vars.SLACK_WEBHOOK_URL }}"
-  #
-  #     - name: Notify failure
-  #       if: needs.build-and-test.result == 'failure' && vars.SLACK_WEBHOOK_URL != ''
-  #       run: |
-  #         MSG=$(echo "${{ github.event.head_commit.message }}" | head -c 100 | tr '\n' ' ')
-  #         curl -X POST -H 'Content-Type: application/json' \
-  #           -d "{\"text\":\"❌ CI failed on main: ${MSG} (${{ github.sha }}). Check: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}\"}" \
-  #           "${{ vars.SLACK_WEBHOOK_URL }}"
+  rust:
+    name: Rust (clippy, test)
+    needs: configured
+    if: hashFiles('Cargo.toml') != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - run: rustup component add clippy
+      - run: cargo clippy --all-targets -- -D warnings
+      - run: cargo test
+
+# Deploy, health checks and rollback belong in a separate workflow that the devops-engineer
+# writes for the real hosting target (see /deploy). Pass any untrusted event field
+# (commit messages, PR titles, branch names) through `env:`, never inline `${{ }}` in `run:`.

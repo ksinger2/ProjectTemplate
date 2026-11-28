@@ -1,5 +1,6 @@
 ---
 description: Performance and load testing — simulate concurrent users, identify bottlenecks, report latency metrics
+argument-hint: [endpoint or flow]
 ---
 
 # /load-test — Performance & Load Testing

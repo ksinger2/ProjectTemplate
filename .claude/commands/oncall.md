@@ -1,5 +1,6 @@
 ---
 description: Start autonomous production monitoring with self-healing
+disable-model-invocation: true
 ---
 
 # /oncall — Autonomous Production Monitoring

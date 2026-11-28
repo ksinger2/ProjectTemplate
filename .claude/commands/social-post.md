@@ -1,5 +1,7 @@
 ---
 description: Create and post social media content about the project
+argument-hint: [topic]
+disable-model-invocation: true
 ---
 
 # /social-post — Social Media Content Creation & Posting

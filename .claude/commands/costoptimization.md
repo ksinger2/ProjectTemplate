@@ -1,3 +1,7 @@
+---
+description: Audit AI usage, agent workflows and code patterns for cost savings
+---
+
 # Cost Optimization — Audit for Efficiency and Cost Savings
 
 Comprehensive audit of the project's AI usage, agent workflows, and code patterns to minimize costs while maintaining quality.

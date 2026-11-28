@@ -1,5 +1,6 @@
 ---
 description: Feature flag management — create, toggle, audit, and retire feature flags
+argument-hint: <create|toggle|audit|retire> <flag>
 ---
 
 # /feature-flag — Feature Flag Management

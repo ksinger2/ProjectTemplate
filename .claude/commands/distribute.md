@@ -1,5 +1,7 @@
 ---
 description: Full release workflow — version, build, publish, deploy, announce
+argument-hint: [version]
+disable-model-invocation: true
 ---
 
 # /distribute — Release Distribution Workflow

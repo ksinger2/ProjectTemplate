@@ -1,150 +1,110 @@
 # {{PROJECT_NAME}}
 
-> **Read and follow @HardRules.md — these are non-negotiable.**
+{{One sentence: what this is and who it's for. Filled from Docs/Product/PROJECT_BRIEF.md by /new-project.}}
 
-## Agent-First Orchestration
+- **Stack:** {{e.g. React + TypeScript frontend, FastAPI backend, Postgres}} (brief Q4/Q5)
+- **Run:** `{{dev command}}` · **Test:** `{{test command}}` · **Build:** `{{build command}}`
+- **Brief:** `Docs/Product/PROJECT_BRIEF.md` · **Board:** `Tickets/` · **Handoff log:** `NextSteps.md`
 
-**You are an orchestrator, not a worker.** Route all substantive requests to agents.
+These are rules only. Detail lives in `Docs/`; read it on demand, not every session.
 
-1. **Identify request type** — match to `docs/agent-routing.md`
-2. **Invoke agent(s)** — use Task tool with appropriate `subagent_type`
-3. **Run in parallel** — if multiple agents listed, invoke simultaneously
-4. **Summarize output** — present agent findings concisely to user
+## 1. How the team works
 
-**Direct responses allowed ONLY for:**
-- Greetings, acknowledgments, clarifications
-- Tool use for routing (max 3 file reads, max 3 searches — see HardRules.md)
-- Routing decisions
+The main session is the **orchestrator**. It talks to the owner, launches agents, writes its own files, and commits. Specialist subagents do the work. Full rules: `Docs/Engineering/ORCHESTRATION_RULES.md`.
 
-**Everything else → agents first, then summarize.**
+**Pipeline mode (strict scheduler).** Inside `/new-project`, `/outline`, `/plan-feature`, `/create-tickets`, `/design-review`, `/build`, `/qa-round`, `/bug`, `/bug-bash`, `/feature-list` the orchestrator does no substantive work itself. Exemptions: one-command lookups and edits under ~5 lines to files it owns.
 
-## Project Overview
-[Describe what this project does, who it's for, and the core problem it solves]
+**Outside a pipeline.** Do small, single-domain work directly (about 5 files or fewer, no new contracts such as API shapes, schemas, or design tokens). Delegate when the work is broad, parallel, or noisy (big searches, logs, test runs). Don't spawn an agent for what one command or one Read answers.
 
-## Tech Stack
-[List frameworks, languages, key dependencies — e.g. "React + TypeScript frontend, FastAPI backend, PostgreSQL"]
+**Agent rules (every launch):**
+1. **Write manifest.** The launch prompt lists exactly which files the agent may write. Anything else → stop and report back.
+2. **Self-contained.** Paste the excerpts it needs and give exact paths. No open-ended exploration.
+3. **No nesting.** Subagents never launch subagents.
+4. **Waves.** Launch every agent whose manifests don't overlap and whose inputs exist in one message. Merge their returned NextSteps/ticket content serially, commit, then plan the next wave. State wave number, agents, and manifests first.
+5. **Parallel reads, serial writes.** Overlapping code → separate git worktrees, merged one at a time.
+6. **2-correction rule.** An agent that fails twice at the same thing is restarted with a narrower scope or escalated, not nudged a third time.
+7. **Turn caps.** Every agent has `maxTurns`; a hook nudges subagents every 20 tool calls. At the cap: relaunch once, narrower, or escalate.
+8. **Autonomy after approval.** Once the owner approves a gate, keep going. Interrupt only for: a blocking OPEN brief slot, a review loop at its cap, a 2-correction failure, or a destructive or outward-facing action.
+9. **Deterministic caps.** Every loop states its cap and its at-cap behaviour up front.
+10. **Memory safety.** At most one agent runs heavy jobs (test suites, builds, browsers) at a time. Cap workers (`--maxWorkers=4`, `pytest -n 4`). Kill dev servers and browsers when done.
+11. **CLI over MCP** when both exist.
 
-## Architecture
-[High-level architecture description — how components connect, data flow, key services]
-For detailed architecture docs, see @docs/architecture.md
+## 2. The team
 
-## Key Conventions
-[Project-specific patterns, naming conventions, file organization rules]
-- Follow existing patterns in the codebase before introducing new ones
-- Check for reusable components/utilities before building new ones
+Agent files are in `.claude/agents/`; their descriptions say when to use each one.
 
-## How to Run
-[Build and run commands — e.g. `npm install && npm run dev`, `docker compose up`]
+**Core 12:** product-manager, project-manager, researcher, design-lead, designer, lead-frontend-engineer, frontend-engineer, lead-backend-engineer, backend-engineer, qa-lead, qa-engineer, data-scientist.
 
-## How to Test
-[Test commands — e.g. `npm test`, `pytest`, `flutter test`]
+**Specialists** (product/design, platform, language and craft: python-pro, typescript-pro, security-reviewer, database-engineer, and the rest). When a ticket is in a specialist's domain, the orchestrator launches it **as the IC** for that ticket, for example python-pro as the backend engineer on a Python ticket. It inherits that IC's write ownership and review loop. Mapping table: `Docs/Engineering/ORCHESTRATION_RULES.md`.
 
-## How to Deploy
-[Deploy commands — see @docs/deployment.md for full deployment guide]
+Leads (lead-frontend-engineer, lead-backend-engineer, design-lead, qa-lead), principal-engineer, security-reviewer and code-reviewer are **read-only**. They review and return feedback; they never edit.
 
-## Session Protocol
-1. Read `NextSteps.md` before starting work — it has the latest context
-2. Read `Features.md` for current feature status
-3. Update `NextSteps.md` when ending a session — capture what you did, what's broken, and what's next
-4. Update `Features.md` when features are started, completed, or planned
-5. Use `/reinit` to re-initialize project context at the start of each session
-6. Use `/plan` to create structured implementation plans before building
-7. Use `/review` before committing to catch issues early
-8. Use `/ship` for the full build+test+verify+commit workflow
-9. Use `/setup` to initialize a new project from this template
-10. Use `/onboard` for comprehensive project onboarding
+## 3. File ownership (one writer per path)
 
-## Quality & Testing Commands
-- `/runqa` — Internal QA audit using agents — no external tools needed
-- `/qa` — Comprehensive QA with automated + manual testing
-- `/fix` — Team-based QA and fix workflow
-- `/designreview` — Designer + QA review all screens, then engineering fixes issues
-- `/visual-loop` — Real-time visual iteration: screenshot → design review → PM review → engineering fix → loop until polished
-- `/codeclean` — All engineering agents review and clean up the entire codebase
-- `/security` — Full security audit (OWASP top 10, auth, injection, data exposure)
-- `/privacy` — Privacy and data protection compliance audit (GDPR, CCPA)
+| Path | Sole writer |
+|---|---|
+| `Scripts/frontend/` | frontend-engineer |
+| `Scripts/backend/` | backend-engineer |
+| `Scripts/shared/` | one engineer at a time; own lead pre-approves, both leads review |
+| `Assets/` | designer |
+| `Docs/Engineering/API_SPEC.md` | backend-engineer (both leads co-approve) |
+| `Docs/Engineering/plans/TICK-###-plan.md` | that ticket's engineer |
+| `Docs/Engineering/decisions-*.md` | orchestrator (records the lead's decision verbatim) |
+| `Docs/Design/DESIGN_GUIDELINES.md`, `DESIGN_SOURCES.md` | design-lead |
+| `Docs/Design/specs/` | designer |
+| `Docs/Product/PROJECT_BRIEF.md` | orchestrator |
+| `Docs/Product/` (rest) | product-manager (frontend-engineer writes `outline/` during `/outline`) |
+| `Docs/Research/` | researcher |
+| `Docs/QA/TEST_PLAN.md`, `Docs/QA/reports/*.md` | qa-lead |
+| `Docs/QA/reports/evidence/` | qa-engineer (own files only) |
+| `Docs/Data/TELEMETRY_SPEC.md` | data-scientist |
+| `Tickets/` | project-manager (one instance at a time; allocates TICK IDs in batches) |
+| `CLAUDE.md`, `NextSteps.md`, `README.md`, `Global/`, `Docs/Integrations/`, `Docs/Memory/`, `Docs/Engineering/adr/`, `ticket-config.yaml` | orchestrator |
+| `Docs/Archive/`, `Tickets/Archive/` | orchestrator, only during `/reinit` compaction |
 
-## Operations Commands
-- `/deploy` — Production deployment with pre-flight checks and monitoring
-- `/costoptimization` — Audit agent usage, context waste, and code for cost savings
-- `/oncall` — Start autonomous production monitoring with self-healing
-- `/distribute` — Full release workflow: version, build, publish, deploy, announce
-- `/social-post` — Create and post social media content about the project
-- `/rollback` — Explicit versioned rollback with optional migration revert
-- `/deps` — Dependency audit and upgrade workflow
-- `/env` — Environment variable validation and sync across environments
-- `/instrument` — Add structured logging, tracing, and metrics to endpoints
-- `/changelog` — Generate changelog from conventional commits
-- `/autobuild` — Autonomous build loop: plan → build → test → loop until done or checkpoint
+Nothing else goes in the repo root except the stack's config files. Tickets are `Tickets/{Backlog,InProgress,Done}/TICK-###.md`; the folder is the status.
 
-## Database & Data Commands
-- `/migrate` — Database migration management: create, run, validate, rollback
-- `/new-model <name>` — Scaffold a data model with ORM, migration, seed data, and types
+## 4. Review loop (every IC → lead pair)
 
-## Testing & Debugging Commands
-- `/debug` — Structured debugging workflow: isolate, diagnose, fix, verify
-- `/load-test` — Performance and load testing with latency metrics
-- `/snapshot` — Visual regression testing: capture and diff UI screenshots
+- The IC **verifies first**: runs tests and the build and exercises the change before asking for review. This is the highest-leverage rule.
+- The lead returns a numbered list (severity blocker / should-fix / suggestion, issue, file:line, guideline violated) and exactly one verdict: **"Changes required"** or **"Approved — no remaining feedback"**.
+- Leads hunt for holes and re-run the tests themselves. A rubber stamp is a failed review; manufactured findings are too. A small clean change can pass in round 1.
+- **Cap: 3 rounds.** Still open → ESCALATION entry in `NextSteps.md` quoting both sides, then ask the owner. Their decision is final and recorded.
+- An IC that disagrees argues once, with reasoning, then follows the lead.
 
-## Feature Management Commands
-- `/feature-flag` — Create, toggle, audit, and retire feature flags
+## 5. Gates
 
-## Scaffolding Commands
-- `/new-component <name>` — Scaffold a UI component with styles, tests, and exports
-- `/new-page <name>` — Scaffold a page/route with loading and error states
-- `/new-endpoint <description>` — Scaffold an API endpoint with validation and tests
-- `/new-service <name>` — Scaffold a microservice with Dockerfile, health endpoint, and logging
+- **Discovery:** `/plan-feature`, `/create-tickets`, `/build` refuse and redirect to `/new-project` if `PROJECT_BRIEF.md` is missing, `Status: Not started`, or has a blocking OPEN slot.
+- **Visual outline:** no implementation until the owner approves the HTML plan from `/outline`.
+- **Design reuse:** before designing any token or component, the design-lead searches the existing system and logs every query (`Docs/Design/DESIGN_SOURCES.md`).
 
-## Available Agents
-This project includes a full product development team in `.claude/agents/`:
-- **principal-product-manager** — Product strategy, requirements, competitive analysis
-- **principal-engineer** — Architecture decisions, technical standards, cross-team alignment
-- **project-manager** — Task tracking, coordination, exit criteria enforcement
-- **lead-designer** — Design system, component specs, accessibility, visual QA
-- **frontend-lead-engineer** — Frontend architecture, code reviews, component library
-- **frontend-engineer** — UI implementation, design system adherence, state handling
-- **senior-frontend-engineer** — End-to-end feature building, AI integration
-- **backend-lead-engineer** — API design, database, security, infrastructure
-- **ai-engineer** — AI/ML integration, prompt engineering, RAG, agent frameworks
-- **qa-engineer** — Automated testing, test infrastructure, coverage
-- **manual-qa-tester** — Manual testing, interaction testing, visual auditing
-- **data-scientist** — Analytics tracking, event taxonomy, measurement plans
-- **security-reviewer** — Security auditing, OWASP top 10, auth flaws, data exposure
-- **gtm-strategist** — Go-to-market strategy, positioning, launch planning, growth experiments, content/social strategy
-- **social-strategist** — Autonomous social media management, content generation, Playwright automation, platform optimization
-- **on-call-engineer** — Autonomous production monitoring, incident diagnosis, self-healing, rollback, alerting
-- **release-engineer** — Release management, versioning, changelog, package publishing, CI/CD, multi-environment promotion
-- **database-engineer** — Schema design, migrations, query optimization, indexing, data modeling, seed data
-- **technical-writer** — Documentation ownership: API docs, architecture docs, runbooks, changelogs
-- **devops-engineer** — Infrastructure-as-code, CI/CD, containers, environment provisioning, secrets management
-- **growth-engineer** — A/B testing, conversion funnel optimization, referral mechanics, growth experiments
+## 6. Memory tiers (fixed by path)
 
-## Browser Automation (Chrome CDP)
+- **Hot (every session):** this file (≤150 lines, hook-enforced) and `NextSteps.md`, newest 10 entries, imported below.
+- **Warm (on demand):** registries and logs in `Docs/` and `Tickets/`, including `Docs/Memory/lessons.md`. Append-only; supersede, never delete.
+- **Cold:** `Docs/Archive/`, `Tickets/Archive/`. Written only by `/reinit` compaction.
+- `NextSteps.md` writers: the orchestrator, plus the PreCompact hook's short auto-checkpoint. Nobody else.
 
-This project includes the `chrome-cdp` skill for real-time browser interaction:
+## 7. Working standards
 
-**Setup:**
-1. Enable remote debugging: `chrome://inspect/#remote-debugging` → toggle switch
-2. Requires Node.js 22+
+- **Verify before claiming done.** Run the proving command, read the output, show the evidence. If you couldn't verify it, say so. Skill: `verification-before-completion`.
+- **Plan before building** anything non-trivial: what changes, which files, what could break. Engineer plans go in `Docs/Engineering/plans/`.
+- **Reuse first.** Check existing code, components and utilities. No over-engineering, no "while I'm here" refactors.
+- **Commits:** conventional, after every approved state transition (`feat(TICK-123): …`, `docs: …`). Never force-push, never `reset --hard`.
+- **Replies to the owner:** lead with the answer, bullets over paragraphs, full findings for audits and reviews (no truncation).
+- **Secrets:** never read or write `.env*` or `secrets/`; hooks and `permissions.deny` block it.
 
-**Quick Commands:**
-```bash
-# List open tabs
-.claude/skills/chrome-cdp/scripts/cdp.mjs list
+## 8. Enforcement (hooks in `.claude/hooks/`, Node, wired in `.claude/settings.json`)
 
-# Take screenshot
-.claude/skills/chrome-cdp/scripts/cdp.mjs shot <target> /tmp/screenshot.png
+`protect-paths` (secrets on Read/Edit/Write and any Bash command that names one; cold storage, ticket and evidence names; Bash best effort) · `guard-bash` (sudo, force-push, `reset --hard`, `clean -f`, `rm -rf /`) · `check-claude-md` (150-line cap) · `auto-format` · `turn-checkpoint` · `context-winddown` · `bug-bash-mode` · `precompact`. Hooks cover common paths, not every possible one: the rules above still apply when a hook can't see the write.
 
-# Navigate, click, type
-.claude/skills/chrome-cdp/scripts/cdp.mjs nav <target> http://localhost:3000
-.claude/skills/chrome-cdp/scripts/cdp.mjs click <target> "button.submit"
-.claude/skills/chrome-cdp/scripts/cdp.mjs type <target> "test input"
+## 9. Where things are
 
-# Cleanup screenshots
-rm ~/.cache/cdp/screenshot-*.png
-```
+- Commands: run `/list-commands` (generated from frontmatter; don't hand-maintain lists).
+- Engineering: `Docs/Engineering/ENGINEERING_GUIDELINES.md`, `ORCHESTRATION_RULES.md`, `PIPELINE_PHASES.md`, `audit-checklist.md`, `adr/`.
+- Product/design/QA/data: `Docs/Product/PRODUCT_PRINCIPLES.md`, `Docs/Design/DESIGN_GUIDELINES.md`, `Docs/QA/TEST_PLAN.md`, `Docs/Data/TELEMETRY_SPEC.md`.
+- Browser checks: `chrome-cdp` skill or the Playwright MCP (`.mcp.json`).
 
-Use with `/visual-loop` for automated design review iterations.
+## Handoff log (hot tier)
 
-## API Documentation
-See @docs/api.md for endpoint documentation and response formats.
+@NextSteps.md
