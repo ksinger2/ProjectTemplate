@@ -15,18 +15,18 @@ Lightweight Chrome DevTools Protocol CLI. Connects directly via WebSocket — no
 
 ## Commands
 
-All commands use `scripts/cdp.mjs`. The `<target>` is a **unique** targetId prefix from `list`; copy the full prefix shown in the `list` output (for example `6BE827FA`). The CLI rejects ambiguous prefixes.
+All commands use `node ${CLAUDE_SKILL_DIR}/scripts/cdp.mjs` (invoked via `node` because the exec bit may be lost on checkout). The `<target>` is a **unique** targetId prefix from `list`; copy the full prefix shown in the `list` output (for example `6BE827FA`). The CLI rejects ambiguous prefixes.
 
 ### List open pages
 
 ```bash
-scripts/cdp.mjs list
+node ${CLAUDE_SKILL_DIR}/scripts/cdp.mjs list
 ```
 
 ### Take a screenshot
 
 ```bash
-scripts/cdp.mjs shot <target> [file]    # default: screenshot-<target>.png in runtime dir
+node ${CLAUDE_SKILL_DIR}/scripts/cdp.mjs shot <target> [file]    # default: screenshot-<target>.png in runtime dir
 ```
 
 Captures the **viewport only**. Scroll first with `eval` if you need content below the fold. Output includes the page's DPR and coordinate conversion hint (see **Coordinates** below).
@@ -34,13 +34,13 @@ Captures the **viewport only**. Scroll first with `eval` if you need content bel
 ### Accessibility tree snapshot
 
 ```bash
-scripts/cdp.mjs snap <target>
+node ${CLAUDE_SKILL_DIR}/scripts/cdp.mjs snap <target>
 ```
 
 ### Evaluate JavaScript
 
 ```bash
-scripts/cdp.mjs eval <target> <expr>
+node ${CLAUDE_SKILL_DIR}/scripts/cdp.mjs eval <target> <expr>
 ```
 
 > **Watch out:** avoid index-based selection (`querySelectorAll(...)[i]`) across multiple `eval` calls when the DOM can change between them (e.g. after clicking Ignore, card indices shift). Collect all data in one `eval` or use stable selectors.
@@ -48,16 +48,16 @@ scripts/cdp.mjs eval <target> <expr>
 ### Other commands
 
 ```bash
-scripts/cdp.mjs html    <target> [selector]   # full page or element HTML
-scripts/cdp.mjs nav     <target> <url>         # navigate and wait for load
-scripts/cdp.mjs net     <target>               # resource timing entries
-scripts/cdp.mjs click   <target> <selector>    # click element by CSS selector
-scripts/cdp.mjs clickxy <target> <x> <y>       # click at CSS pixel coords
-scripts/cdp.mjs type    <target> <text>         # Input.insertText at current focus; works in cross-origin iframes unlike eval
-scripts/cdp.mjs loadall <target> <selector> [ms]  # click "load more" until gone (default 1500ms between clicks)
-scripts/cdp.mjs evalraw <target> <method> [json]  # raw CDP command passthrough
-scripts/cdp.mjs open    [url]                  # open new tab (each triggers Allow prompt)
-scripts/cdp.mjs stop    [target]               # stop daemon(s)
+node ${CLAUDE_SKILL_DIR}/scripts/cdp.mjs html    <target> [selector]   # full page or element HTML
+node ${CLAUDE_SKILL_DIR}/scripts/cdp.mjs nav     <target> <url>         # navigate and wait for load
+node ${CLAUDE_SKILL_DIR}/scripts/cdp.mjs net     <target>               # resource timing entries
+node ${CLAUDE_SKILL_DIR}/scripts/cdp.mjs click   <target> <selector>    # click element by CSS selector
+node ${CLAUDE_SKILL_DIR}/scripts/cdp.mjs clickxy <target> <x> <y>       # click at CSS pixel coords
+node ${CLAUDE_SKILL_DIR}/scripts/cdp.mjs type    <target> <text>         # Input.insertText at current focus; works in cross-origin iframes unlike eval
+node ${CLAUDE_SKILL_DIR}/scripts/cdp.mjs loadall <target> <selector> [ms]  # click "load more" until gone (default 1500ms between clicks)
+node ${CLAUDE_SKILL_DIR}/scripts/cdp.mjs evalraw <target> <method> [json]  # raw CDP command passthrough
+node ${CLAUDE_SKILL_DIR}/scripts/cdp.mjs open    [url]                  # open new tab (each triggers Allow prompt)
+node ${CLAUDE_SKILL_DIR}/scripts/cdp.mjs stop    [target]               # stop daemon(s)
 ```
 
 ## Coordinates
@@ -80,4 +80,4 @@ CSS px = screenshot image px / DPR
 
 Screenshots are stored in the runtime directory (`~/.cache/cdp/` on macOS/Linux). To save space:
 - Delete screenshots after review: `rm ~/.cache/cdp/screenshot-*.png`
-- Or specify a temp file path: `scripts/cdp.mjs shot <target> /tmp/review.png`
+- Or specify a temp file path: `node ${CLAUDE_SKILL_DIR}/scripts/cdp.mjs shot <target> /tmp/review.png`

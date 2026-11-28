@@ -1,5 +1,6 @@
 ---
 description: Dependency audit and upgrade — security scan, outdated packages, upgrade plan
+argument-hint: [audit|upgrade]
 ---
 
 # /deps — Dependency Audit & Upgrade

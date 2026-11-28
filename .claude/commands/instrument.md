@@ -1,5 +1,6 @@
 ---
 description: Observability scaffolding — add structured logging, distributed tracing, and metrics to endpoints
+argument-hint: [endpoint or module]
 ---
 
 # /instrument — Observability Scaffolding

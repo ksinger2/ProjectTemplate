@@ -1,3 +1,8 @@
+---
+description: Whole-codebase cleanup by the engineering agents: refactor, dedupe, consistency
+argument-hint: [path or scope]
+---
+
 # Code Clean — Full Engineering Team Code Cleanup
 
 All engineering agents collaborate to review, refactor, and optimize the entire codebase for quality, consistency, and best practices.

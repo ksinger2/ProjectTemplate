@@ -1,5 +1,7 @@
 ---
 description: Database migration management — create, run, validate, and rollback migrations
+argument-hint: <create|run|validate|rollback> [name]
+disable-model-invocation: true
 ---
 
 # /migrate — Database Migration Management

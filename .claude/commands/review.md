@@ -1,5 +1,6 @@
 ---
 description: Run pre-commit code review on pending changes
+argument-hint: [files or PR]
 ---
 
 # Review — Pre-Commit Code Review

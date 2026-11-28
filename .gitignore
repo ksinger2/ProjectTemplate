@@ -1,1 +1,35 @@
-.claude/agents/.principal-product-manager.md.swp
+# Secrets
+.env
+.env.*
+!.env.example
+!.env.sample
+*.pem
+*.key
+secrets/
+
+# Dependencies and build output
+node_modules/
+__pycache__/
+*.pyc
+.venv/
+venv/
+dist/
+build/
+coverage/
+target/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# Claude Code: personal and runtime files
+CLAUDE.local.md
+.claude/settings.local.json
+.bug-bash-active
+.context-winddown-triggered
+.playwright-mcp/

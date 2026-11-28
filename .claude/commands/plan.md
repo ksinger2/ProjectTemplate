@@ -1,5 +1,6 @@
 ---
 description: Create a structured implementation plan before building
+argument-hint: [feature or task]
 ---
 
 # Plan — Structured Implementation Planning

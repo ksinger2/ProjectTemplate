@@ -1,3 +1,9 @@
+---
+description: Build, test, verify and commit pending changes
+argument-hint: [commit message hint]
+disable-model-invocation: true
+---
+
 # Ship — Build, Test, Verify, Commit
 
 End-to-end workflow to ship changes with confidence.
